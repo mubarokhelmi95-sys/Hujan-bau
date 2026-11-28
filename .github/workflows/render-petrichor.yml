@@ -1,0 +1,68 @@
+name: render-petrichor
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Folder di projects/ (isi: engine.js, scene.js, index.html, naskah.txt, narasi.wav)"
+        required: true
+        default: petrichor
+      preview:
+        description: "Preview murah (tiap frame ke-3 = 10 fps)"
+        type: boolean
+        default: true
+
+env:
+  PROJECT: projects/${{ inputs.project }}
+  STEP: ${{ inputs.preview && '3' || '1' }}
+  DURATION: "47.95"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - name: timing.json dari narasi + naskah
+        run: python3 tools/make_timing.py "$PROJECT"
+      - name: Render shard ${{ matrix.shard }}/20
+        run: node tools/render_page.js --page "$PROJECT/index.html" --out frames --duration "$DURATION" --fps 30 --step "$STEP" --shard ${{ matrix.shard }} --shards 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shard }}
+          path: frames
+          retention-days: 1
+
+  assemble:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          merge-multiple: true
+          path: frames
+      - name: Gabung frame + audio jadi MP4
+        run: |
+          mkdir -p out
+          AUDIO=$(ls "$PROJECT"/narasi.* | head -1)
+          RATE=$(python3 -c "print(30/$STEP)")
+          ffmpeg -y -hide_banner -loglevel error -framerate "$RATE" -i frames/%06d.jpg -i "$AUDIO" \
+            -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -r "$RATE" \
+            -c:a aac -b:a 160k -shortest out/video.mp4
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ inputs.project }}${{ inputs.preview && '-preview' || '' }}
+          path: out/video.mp4
