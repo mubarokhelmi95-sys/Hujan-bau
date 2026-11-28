@@ -5,8 +5,9 @@ Rentang bicara dicari dengan ffmpeg silencedetect. Jumlah rentang = jumlah baris
 kalau beda, waktu bicara dibagi menurut jumlah huruf per baris. Akurasi subtitle sekitar +-0,3 dtk."""
 import json, os, re, subprocess, sys
 proj = sys.argv[1]
-audio = next(os.path.join(proj, f"narasi{e}") for e in (".wav", ".mp3", ".m4a", ".ogg") if os.path.exists(os.path.join(proj, f"narasi{e}")))
-lines = [l.strip() for l in open(os.path.join(proj, "naskah.txt"), encoding="utf-8") if l.strip()]
+import glob
+audio = sorted(sum([glob.glob(os.path.join(proj, "*" + e)) for e in (".wav", ".mp3", ".m4a", ".ogg")], []))[0]
+lines = [re.sub(r'[“”"]', "", l).strip() for l in open(os.path.join(proj, "naskah.txt"), encoding="utf-8") if l.strip()]
 dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", audio]).decode())
 err = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", audio, "-af",
     f"silencedetect=noise={os.environ.get('SILENCE_DB','-35dB')}:d={os.environ.get('SILENCE_MIN','0.12')}", "-f", "null", "-"],
