@@ -3,17 +3,13 @@ name: render-petrichor
 on:
   workflow_dispatch:
     inputs:
-      project:
-        description: "Folder di projects/ (isi: engine.js, scene.js, index.html, naskah.txt, narasi.wav)"
-        required: true
-        default: petrichor
       preview:
         description: "Preview murah (tiap frame ke-3 = 10 fps)"
         type: boolean
         default: true
 
 env:
-  PROJECT: projects/${{ inputs.project }}
+  PROJECT: project/Petrichor
   STEP: ${{ inputs.preview && '3' || '1' }}
   DURATION: "47.95"
 
@@ -56,7 +52,7 @@ jobs:
       - name: Gabung frame + audio jadi MP4
         run: |
           mkdir -p out
-          AUDIO=$(ls "$PROJECT"/narasi.* | head -1)
+          AUDIO=$(ls "$PROJECT"/*.wav "$PROJECT"/*.mp3 2>/dev/null | head -1)
           RATE=$(python3 -c "print(30/$STEP)")
           ffmpeg -y -hide_banner -loglevel error -framerate "$RATE" -i frames/%06d.jpg -i "$AUDIO" \
             -map 0:v -map 1:a -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -r "$RATE" \
@@ -64,5 +60,5 @@ jobs:
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
-          name: video-${{ inputs.project }}${{ inputs.preview && '-preview' || '' }}
+          name: video${{ inputs.preview && '-preview' || '' }}
           path: out/video.mp4
