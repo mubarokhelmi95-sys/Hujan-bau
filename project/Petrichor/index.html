@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap">
+<style>
+html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:#000}
+#c{position:absolute;left:0;top:0;width:720px;height:1280px}
+#sub{position:absolute;left:0;right:0;top:64.5%;transform:translateY(-50%);text-align:center;
+  font:600 47px Poppins,'Segoe UI',Arial,sans-serif;color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.55);padding:0 30px}
+#lab{position:absolute;left:50%;transform:translateX(-50%);display:none;color:#fff;white-space:nowrap;
+  font:700 40px Poppins,'Segoe UI',Arial,sans-serif;padding:10px 26px;border-radius:8px}
+</style></head>
+<body>
+<canvas id="c"></canvas><div id="sub"></div><div id="lab"></div>
+<script src="engine.js"></script>
+<script>
+// Shim tanpa mengubah engine.js/scene.js: pakai GLB GIBRIG + samakan nama tulang rig Mixamo.
+(function () {
+  const MAP = { 'boy.glb': '/assets/GIBRIG_BOY_ORANGE.glb', 'woman.glb': '/assets/GIBRIG_WOMAN_HIJAB.glb', 'man.glb': '/assets/GIBRIG_MAN_CURLY.glb' };
+  const REV = { 'Head': 'mixamorig:Head', 'Neck': 'mixamorig:Neck', 'Chest': 'mixamorig:Spine1',
+    'UpperArm.L': 'mixamorig:LeftArm', 'Forearm.L': 'mixamorig:LeftForeArm',
+    'UpperArm.R': 'mixamorig:RightArm', 'Forearm.R': 'mixamorig:RightForeArm' };
+  // Fragment shader engine tidak mendeklarasikan presisi; SwiftShader/ANGLE di runner mewajibkannya.
+  const origCompile = compile;
+  compile = function (type, src) {
+    if (type === gl.FRAGMENT_SHADER)
+      src = src.replace(/^(#version[^\n]*\n)/, '$1precision highp float;\nprecision highp int;\n');
+    src = src.replace('u_bones[48]', 'u_bones[64]'); // rig GIBRIG = 56 tulang (engine asli batas 48)
+    return origCompile(type, src);
+  };
+  const orig = loadGLB;
+  loadGLB = async function (u) {
+    const g = await orig(MAP[u] || u);
+    g.bones = new Float32Array(64 * 16);
+    if (!g.byName['mixamorig:Head']) {
+      g.nodes.forEach(n => { if (REV[n.name]) { delete g.byName[n.name]; n.name = REV[n.name]; g.byName[n.name] = n.i; } });
+    }
+    return g;
+  };
+})();
+</script>
+<script src="scene.js"></script>
+<script>
+window.__ready = false;
+Promise.all([window.ready, document.fonts ? document.fonts.ready : 0])
+  .then(() => { window.__ready = true; })
+  .catch(e => { window.__error = String(e && e.stack || e); });
+</script>
+</body></html>
