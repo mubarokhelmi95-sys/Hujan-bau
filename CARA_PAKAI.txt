@@ -1,0 +1,18 @@
+REPO BARU - RENDER PETRICHOR DI GITHUB ACTIONS
+
+1. Di github.com buat repo baru (Public = menit Actions gratis), misal "petrichor-render". Kosong saja.
+2. Ekstrak zip ini ke folder di HP/laptop, lalu upload SEMUA isinya ke root repo
+   (Add file > Upload files; folder .github, assets, projects, tools ikut).
+   Pastikan folder .github/workflows/render-petrichor.yml ikut terunggah.
+3. Upload juga ke projects/petrichor/ :
+   - narasi.wav  (audio petrichor, ~47,95 dtk)
+   - naskah.txt  (satu baris = satu frasa bicara, urutan sama dengan audio)
+4. Tab Actions > render-petrichor > Run workflow. Mulai dengan preview AKTIF, cek, lalu jalankan lagi preview mati.
+5. Unduh MP4 dari Artifacts.
+
+Struktur akhir:
+  .github/workflows/render-petrichor.yml
+  assets/GIBRIG_*.glb
+  projects/petrichor/{index.html,engine.js,scene.js,narasi.wav,naskah.txt}
+  tools/{render_page.js,make_timing.py}
+  package.json
